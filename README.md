@@ -2,7 +2,6 @@
 
 **SIAP-BUAH** adalah aplikasi dashboard interaktif berbasis web yang dirancang untuk mengonsolidasikan, memvisualisasikan, dan memprediksi data produksi tanaman buah multi-tahun dari Badan Pusat Statistik (BPS) Indonesia. Aplikasi ini mengintegrasikan teknologi visualisasi spasial (peta) dengan kecerdasan buatan (*Machine Learning*) untuk memberikan estimasi tren produksi di masa depan.
 
-Aplikasi ini dikembangkan dalam rangka kegiatan **Penelitian dan Pengabdian Kepada Masyarakat (PKM)** serta pengajuan **Hak Kekayaan Intelektual (HKI)** di lingkungan **Universitas Pelita Bangsa**.
 
 ---
 
