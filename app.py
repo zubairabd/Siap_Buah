@@ -7,7 +7,7 @@ import os
 
 # 1. KONFIGURASI HALAMAN UTAMA
 st.set_page_config(
-    page_title="SIRA-BUAH Multi-Tahun BPS",
+    page_title="SIAP-BUAH Multi-Tahun BPS",
     page_icon="",
     layout="wide"
 )
@@ -177,12 +177,14 @@ else:
     st.markdown("---")
     
     # 6. ENGINE MACHINE LEARNING: ESTIMASI PROYEKSI MASA DEPAN
-    st.write("###  Proyeksi Tren Masa Depan (Linear Regression ML)")
+    st.write("### Proyeksi & Analisis Historis Tren")
     selected_prov = st.selectbox("Pilih Provinsi untuk Estimasi Prediksi:", sorted(df_database['Provinsi'].unique()))
     
+    # Filter data untuk provinsi dan buah yang dipilih
     df_pred = df_database[(df_database['Jenis_Buah'] == selected_buah) & (df_database['Provinsi'] == selected_prov)].sort_values(by="Tahun")
 
     if len(df_pred) >= 2:
+        # --- A. BAGIAN PREDIKSI ---
         X = df_pred['Tahun'].values.reshape(-1, 1)
         y = df_pred['Produksi_Kuintal'].values
         
@@ -195,13 +197,24 @@ else:
         
         pc1, pc2 = st.columns(2)
         with pc1:
-            # Menggunakan st.info agar latar belakangnya menjadi abu-abu netral
             st.info(f"#### Hasil Estimasi Produksi Tahun {tahun_target}:")
-            st.subheader(f"🔮 {max(0.0, pred_res):,.2f} Kuintal".replace(",", "X").replace(".", ",").replace("X", "."))
+            st.subheader(f" {max(0.0, pred_res):,.2f} Kuintal".replace(",", "X").replace(".", ",").replace("X", "."))
             st.write(f"Model mendeteksi arah tren sebesar **{model.coef_[0]:+,.2f} Kuintal** per tahun.")
         with pc2:
-            # Menggunakan st.info agar latar belakangnya sama-sama abu-abu netral
             st.info("#### Parameter Keandalan Prediksi:")
-            st.subheader(f"🎯 R² Score: {score_r2:.4f}")
+            st.subheader(f" R² Score: {score_r2:.4f}")
+        
+        # --- B. BAGIAN GRAFIK HISTORIS (TAMBAHAN BARU) ---
+        st.write(f"#### Grafik Tren Historis Produksi di {selected_prov}")
+        fig_line = px.line(
+            df_pred, x="Tahun", y="Produksi_Kuintal",
+            markers=True,
+            title=f"Tren Produksi {selected_buah} di {selected_prov}",
+            line_shape="spline",
+            color_discrete_sequence=["#FF4B4B"]
+        )
+        fig_line.update_layout(xaxis=dict(tickmode='linear'))
+        st.plotly_chart(fig_line, use_container_width=True)
+
     else:
         st.info("💡 Modul prediksi otomatis (Machine Learning) akan terbuka jika data minimal 2 tahun yang berbeda sudah masuk ke dalam sistem.")
