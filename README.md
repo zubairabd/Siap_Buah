@@ -35,3 +35,6 @@ Untuk menjalankan aplikasi ini di komputer lokal Anda, ikuti langkah-langkah ber
    ```bash
    git clone [https://github.com/username-anda/SIAP-BUAH.git](https://github.com/username-anda/SIAP-BUAH.git)
    cd SIAP-BUAH
+
+## Link Sistem
+https://siapbuah-x8vqrknvizpvtef9vkgd5b.streamlit.app/
