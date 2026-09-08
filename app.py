@@ -8,7 +8,7 @@ import os
 # 1. KONFIGURASI HALAMAN UTAMA
 st.set_page_config(
     page_title="SIAP-BUAH Multi-Tahun BPS",
-    page_icon="",
+    page_icon="🍎",
     layout="wide"
 )
 
@@ -43,7 +43,6 @@ def parse_bps_file(nama_file, tahun):
         return pd.DataFrame()
         
     try:
-        # Rewind pointer jika file berupa BytesIO (dari uploader)
         if hasattr(nama_file, 'seek'):
             nama_file.seek(0)
             
@@ -67,19 +66,17 @@ def parse_bps_file(nama_file, tahun):
         df_long['Produksi_Kuintal'] = df_long['Produksi_Kuintal'].str.replace('-', '0', regex=False)
         df_long['Produksi_Kuintal'] = pd.to_numeric(df_long['Produksi_Kuintal'], errors='coerce').fillna(0)
         
-        return df_long.dropna(subset=['Latitude'])
+        return df_long.dropna(subset=['Latitude', 'Longitude'])
     except Exception as e:
         st.error(f"Gagal memproses data tahun {tahun}: {e}")
         return pd.DataFrame()
 
-# 3. SCANING & KONSOLIDASI OTOMATIS SEMUA FILE CSV DI FOLDER
+# 3. SCANNING & KONSOLIDASI OTOMATIS SEMUA FILE CSV DI FOLDER
 def compile_database_dari_folder():
     list_df = []
-    # Deteksi otomatis semua file yang berawalan 'bps_' dan berakhiran '.csv'
     for file in os.listdir('.'):
         if file.startswith('bps_') and file.endswith('.csv'):
             try:
-                # Mengambil angka tahun dari nama file, misal 'bps_2024.csv' -> 2024
                 tahun = int(file.split('_')[1].split('.')[0])
                 df_tahun = parse_bps_file(file, tahun)
                 if not df_tahun.empty:
@@ -92,7 +89,6 @@ def compile_database_dari_folder():
     else:
         return pd.DataFrame()
 
-# Muat data yang tersedia saat ini di folder
 df_database = compile_database_dari_folder()
 
 # 4. SIDEBAR MULTI-UPLOAD & PENYIMPANAN OTOMATIS
@@ -110,8 +106,6 @@ if uploaded_files:
         ada_perubahan = False
         for file_terunggah in uploaded_files:
             nama_file_baru = f"bps_{tahun_input}.csv"
-            
-            # Simpan file secara fisik ke dalam folder proyek
             with open(nama_file_baru, "wb") as f:
                 f.write(file_terunggah.getbuffer())
             
@@ -119,7 +113,6 @@ if uploaded_files:
             ada_perubahan = True
             
         if ada_perubahan:
-            # Refresh database agar membaca file yang baru disimpan
             st.cache_data.clear()
             df_database = compile_database_dari_folder()
             st.rerun()
@@ -149,20 +142,39 @@ else:
     
     with col_map:
         st.write(f"#### Sebaran Spasial Produksi {selected_buah} - Tahun {selected_tahun}")
-        if not df_map.empty:
-            fig_map = px.scatter_mapbox(
-                df_map, lat="Latitude", lon="Longitude",
-                size="Produksi_Kuintal", color="Produksi_Kuintal",
-                color_continuous_scale=px.colors.sequential.YlOrRd,
-                hover_name="Provinsi",
-                hover_data={"Produksi_Kuintal": ":,.2f", "Latitude": False, "Longitude": False},
-                zoom=4.0, center={"lat": -1.5, "lon": 115.0},
-                mapbox_style="carto-positron", height=420
-            )
+        
+        # Pembersihan khusus untuk rendering peta
+        df_map_clean = df_map.dropna(subset=['Latitude', 'Longitude', 'Produksi_Kuintal']).copy()
+        
+        if not df_map_clean.empty:
+            # Mengatasi kompatibilitas Plotly v5 dan v6
+            try:
+                # Plotly versi baru
+                fig_map = px.scatter_map(
+                    df_map_clean, lat="Latitude", lon="Longitude",
+                    size="Produksi_Kuintal", color="Produksi_Kuintal",
+                    color_continuous_scale=px.colors.sequential.YlOrRd,
+                    hover_name="Provinsi",
+                    hover_data={"Produksi_Kuintal": ":,.2f", "Latitude": False, "Longitude": False},
+                    zoom=3.5, center={"lat": -2.5, "lon": 118.0},
+                    height=420
+                )
+            except AttributeError:
+                # Fallback ke Plotly versi lama
+                fig_map = px.scatter_mapbox(
+                    df_map_clean, lat="Latitude", lon="Longitude",
+                    size="Produksi_Kuintal", color="Produksi_Kuintal",
+                    color_continuous_scale=px.colors.sequential.YlOrRd,
+                    hover_name="Provinsi",
+                    hover_data={"Produksi_Kuintal": ":,.2f", "Latitude": False, "Longitude": False},
+                    zoom=3.5, center={"lat": -2.5, "lon": 118.0},
+                    mapbox_style="carto-positron", height=420
+                )
+            
             fig_map.update_layout(margin={"r":0,"t":10,"l":0,"b":0})
             st.plotly_chart(fig_map, use_container_width=True)
         else:
-            st.warning("Tidak ada data untuk kombinasi buah dan tahun ini.")
+            st.warning("Tidak ada data spasial yang valid untuk kombinasi buah dan tahun ini.")
 
     with col_table:
         st.write("#### Kontribusi Provinsi (Kuintal)")
@@ -177,10 +189,9 @@ else:
     st.markdown("---")
     
     # 6. ENGINE MACHINE LEARNING: ESTIMASI PROYEKSI MASA DEPAN
-    st.write("### Proyeksi & Analisis Historis Tren")
+    st.write("### 🔮 Proyeksi & Analisis Historis Tren")
     selected_prov = st.selectbox("Pilih Provinsi untuk Estimasi Prediksi:", sorted(df_database['Provinsi'].unique()))
     
-    # Filter data untuk provinsi dan buah yang dipilih
     df_pred = df_database[(df_database['Jenis_Buah'] == selected_buah) & (df_database['Provinsi'] == selected_prov)].sort_values(by="Tahun")
 
     if len(df_pred) >= 2:
@@ -198,13 +209,13 @@ else:
         pc1, pc2 = st.columns(2)
         with pc1:
             st.info(f"#### Hasil Estimasi Produksi Tahun {tahun_target}:")
-            st.subheader(f" {max(0.0, pred_res):,.2f} Kuintal".replace(",", "X").replace(".", ",").replace("X", "."))
+            st.subheader(f"🔮 {max(0.0, pred_res):,.2f} Kuintal".replace(",", "X").replace(".", ",").replace("X", "."))
             st.write(f"Model mendeteksi arah tren sebesar **{model.coef_[0]:+,.2f} Kuintal** per tahun.")
         with pc2:
             st.info("#### Parameter Keandalan Prediksi:")
-            st.subheader(f" R² Score: {score_r2:.4f}")
+            st.subheader(f"🎯 R² Score: {score_r2:.4f}")
         
-        # --- B. BAGIAN GRAFIK HISTORIS (TAMBAHAN BARU) ---
+        # --- B. BAGIAN GRAFIK HISTORIS ---
         st.write(f"#### Grafik Tren Historis Produksi di {selected_prov}")
         fig_line = px.line(
             df_pred, x="Tahun", y="Produksi_Kuintal",
